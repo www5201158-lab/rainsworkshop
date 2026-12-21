@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rains Workshop · 个人作品与 H5 工具</title>
+<style>
+*{box-sizing:border-box}html{scroll-behavior:smooth;color-scheme:dark}body{background:#101113;color:#f7f6f2;margin:auto;width:min(90%,1200px);font:16px Arial,"Microsoft YaHei",sans-serif}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:20px}header,footer{padding:26px 0;border-bottom:1px solid #303136}a,button{color:inherit;text-decoration:none;cursor:pointer}a:hover,em,small{color:#c1fb66}b{font-size:22px;letter-spacing:-1px}nav,footer,p{font-size:14px;color:#afb0b8}main{padding:64px 0 24px}small{font:12px monospace;letter-spacing:2px}h1{font-size:clamp(36px,5.4vw,80px);letter-spacing:-.05em;margin:15px 0}em{font-style:normal}p{line-height:1.8}section{padding:24px 0 34px}h2{font-size:24px}span{font:13px monospace;color:#92949a}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}button,input,textarea{font:inherit;border:1px solid #38393e;background:#1b1c20;border-radius:14px;padding:15px}button:hover{border-color:#c1fb66}button:active{transform:scale(.99)}.card{padding:0;overflow:hidden;text-align:left}.card strong{display:block;padding:21px;font-size:19px}.card i{float:right;font-style:normal;color:#c1fb66}canvas{display:block;width:100%}.card canvas{aspect-ratio:1.5}.tool{padding:8px;background:#18191c}.tool strong:before{content:attr(data-mark);display:block;color:#c1fb66;font:26px monospace;margin-bottom:28px}footer{border-top:1px solid #303136;margin-top:32px}dialog{width:min(92vw,760px);padding:24px;background:#17181b;border:1px solid #444;border-radius:20px}dialog::backdrop{background:#000b;backdrop-filter:blur(6px)}dialog canvas{max-height:52vh;object-fit:contain;border-radius:12px}dialog button{padding:10px 16px}input,textarea{width:100%;margin:12px 0;accent-color:#c1fb66}input[type=color]{height:90px;padding:4px}output{display:block;margin:15px 0;line-height:2;overflow-wrap:anywhere}#save{background:#c1fb66;color:#161817;margin-top:16px} [hidden]{display:none!important}@media(max-width:740px){.grid{grid-template-columns:1fr}nav{gap:12px;font-size:13px}main{padding:42px 0 5px}b{font-size:18px}.tool strong:before{display:inline;margin-right:20px}footer{font-size:12px}dialog{padding:16px}}
+
+.card img{width:100%;aspect-ratio:1.5;object-fit:cover;display:block}
+.card p{margin:0 20px 18px;overflow-wrap:anywhere}.card{min-width:0;overflow-wrap:anywhere}
+#editor{width:min(94vw,850px)}fieldset{border:1px solid #414246;border-radius:16px;margin:18px 0;padding:15px;min-width:0}#editor button{margin:4px;font-size:14px}#editor input{padding:10px;margin:5px 0 12px}#editor label{font-size:14px;color:#ccc}#bar{position:sticky;bottom:0;background:#17181b;padding:8px 0}#msg{color:#c1fb66;margin:2px}#publish{background:#c1fb66;color:black}#preview{position:fixed;bottom:16px;right:16px;background:#c1fb66;color:black;padding:14px;border-radius:15px}
+@media(max-width:550px){header{flex-wrap:wrap;gap:12px}nav{width:100%}.grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><a href="#"><b><em>✳</em> Rains Workshop</b></a><nav><a href="#work">作品</a><a href="#tools">H5 工具</a><a href="https://github.com/www5201158-lab">GitHub ↗</a></nav></header>
+<main><small>●　CREATIVE PORTFOLIO</small><h1>数字作品集<em> / </em>工具箱</h1><p>探索色彩、光影和代码。点击作品，动手调出自己的版本。</p></main>
+<section id="work"><div class="row"><h2>精选作品</h2><span>01 / SELECTED WORKS</span></div><div class="grid"></div></section>
+<section id="tools"><div class="row"><h2>H5 小工具</h2><span>02 / TOOLS</span></div><div class="grid"></div><p>内置工具的处理都在当前浏览器中完成，图片和文字不会上传。</p></section>
+<footer><span id="credit"></span><a href="#admin">内容管理</a><a href="#">回到顶部 ↑</a></footer>
+<dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button aria-label="关闭" onclick="this.closest('dialog').close()">✕</button></div><div id="panel"></div><button id="save">下载 PNG ↓</button></dialog>
+<a hidden id="preview" href="#admin">草稿预览 · 返回编辑</a>
+<dialog id="editor" aria-label="内容管理">
+<div class="row"><h2>内容管理</h2><button id="leave">关闭</button></div>
+<p>草稿仅保存在本机当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
+<div id="fields"></div>
+<details><summary>发布到 GitHub</summary>
+<p>目标仓库 www5201158-lab/rainsworkshop · main · content.json。请仅在本站或自己的本地副本使用。使用仅授权此仓库、Contents 读写的短期细粒度令牌。令牌仅用于直接请求 GitHub API，不写入草稿。首次发布前需先部署主页。</p>
+<input type="password" autocomplete="off" id="key" placeholder="GitHub 令牌" aria-label="GitHub 令牌">
+<button id="publish">确认公开发布</button></details>
+<div id="bar"><output id="msg" role="status"></output><button id="draft">保存草稿</button><button id="see">预览</button><button id="export">导出 JSON</button><button id="restore">放弃草稿</button></div>
+</dialog>
+<script id="defaults" type="application/json">{"brand": "Rains Workshop", "heading": "数字作品集 / 工具箱", "intro": "探索色彩、光影和代码。点击作品，动手调出自己的版本。", "items": [{"name": "落日山海", "id": 0, "group": 0}, {"name": "极光曲线", "id": 1, "group": 0}, {"name": "星环轨迹", "id": 2, "group": 0}, {"name": "图片缩放", "id": 3, "group": 1}, {"name": "颜色转换", "id": 4, "group": 1}, {"name": "字数统计", "id": 5, "group": 1}]}</script>
+<script>
+const $=q=>document.querySelector(q),d=$('dialog'),panel=$('#panel'),save=$('#save')
+const names=['落日山海','极光曲线','星环轨迹','图片缩放','颜色转换','字数统计']
+function paint(c,id,k=50){
+ c.width=1440;c.height=960
+ const a=c.getContext('2d'),{sin,cos,PI}=Math
+ a.scale(2,2)
+ let seed=47,rand=()=> (seed=seed*16807%2147483647)/2147483647
+ let g=a.createLinearGradient(0,0,0,480)
+ ;[['#441545','#f75544','#ffba68'],['#071731','#092026','#050e1c'],['#180e39','#42267e','#fc88b1']][id].forEach((v,i)=>g.addColorStop(i/2,v))
+ a.fillStyle=g;a.fillRect(0,0,720,480)
+ function orb(x,y,r,f){a.fillStyle=f;a.beginPath();a.arc(x,y,r,0,2*PI);a.fill()}
+ for(let i=0;i<650;i++)orb(rand()*720,rand()*480,rand(), '#ffffff65')
+ if(!id){
+ a.shadowColor='#ffbd52';a.shadowBlur=80;orb(435,310-k*2.3,90,'#fff0a5');a.shadowBlur=0
+ ;['#ef6051','#c03b54','#90234a','#631940','#3a1235','#200e27'].forEach((v,i)=>{
+ a.fillStyle=v;a.beginPath();a.moveTo(0,480);let noise=0
+ for(let x=0;x<=720;x++){noise=noise*.94+rand()*4-2;a.lineTo(x,230+i*39+42*sin(x/112+i*2)+14*cos(x/41+i)+noise+4*sin(x/9))}
+ a.lineTo(720,480);a.fill()})
+ }else if(id===1){
+ a.globalCompositeOperation='lighter'
+ for(let j=0;j<155;j++){
+ a.strokeStyle='hsla('+(156+j*.65)+',85%,58%,.36)';a.lineWidth=.85;a.beginPath()
+ for(let x=0;x<=720;x+=2)a.lineTo(x,177+j*.82+95*sin(x/105+j*.022+k/40)+49*cos(x/56-j*.013)+22*sin(x/34+k/18))
+ a.stroke()}
+ }else{
+ a.translate(360,240);a.rotate(-.39)
+ let sphere=a.createRadialGradient(-75,-100,10,15,35,190)
+ ;['#fff0bf','#ff9ec7','#8d58ee','#31176a','#110c31'].forEach((v,i)=>sphere.addColorStop(i/4,v))
+ function rings(start){for(let j=0;j<115;j++){a.beginPath();a.ellipse(0,0,176+j*1.5,(176+j*1.5)*(.11+k*.003),0,start,start+PI);a.strokeStyle='rgba(255,216,230,'+rand()*.72+')';a.stroke()}}
+ rings(PI);orb(0,0,144,sphere);rings(0);orb(-262,35,20,sphere);orb(226,-96,9,'#fff0cc')
+ }
+}
+const el=(tag,txt)=>{let e=document.createElement(tag);e.textContent=txt??'';return e}
+function safe(url){
+ if(!url)return ''
+ try{let u=new URL(url);return u.protocol==='https:'?u.href:''}catch{return ''}
+}
+function render(c){
+ document.title=c.brand+' · 个人作品与 H5 工具'
+ $('header b').replaceChildren(el('em','✳ '),c.brand)
+ $('#credit').textContent='© '+c.brand
+ $('h1').textContent=c.heading
+ $('main p').textContent=c.intro
+ const grids=document.querySelectorAll('.grid')
+ grids.forEach(g=>g.replaceChildren())
+ for(let item of c.items){
+ let {id:i,name:n,group:g}=item
+ let url=safe(item.url),cover=safe(item.cover)
+ let b=el(url?'a':i==null?'article':'button')
+ b.className='card'+(g&&!cover?' tool':'')
+ if(url){b.href=url;b.target='_blank';b.rel='noopener noreferrer'}
+ else if(i!=null)b.onclick=()=>openItem(i,n)
+ if(cover){let pic=el('img');pic.src=cover;pic.alt=n;pic.referrerPolicy='no-referrer';b.append(pic)}
+ else if(i!=null&&i<3){let canvas=el('canvas');paint(canvas,i);b.append(canvas)}
+ let label=el('strong',n);label.dataset.mark=['⤢','◉','Aa'][i-3]||'◇'
+ if(url||i!=null)label.prepend(el('i','↗'))
+ b.append(label)
+ if(item.desc)b.append(el('p',item.desc))
+ grids[g].append(b)
+ }
+ grids.forEach(g=>g.parentElement.hidden=!g.children.length)
+}
+function openItem(i,n){
+ $('#title').textContent=n;save.hidden=i>=3
+ if(i<3){
+ panel.innerHTML='<canvas></canvas><p>'+['太阳高度','波形相位','星环倾角'][i]+'</p><input aria-label="调节参数" type="range" value="50">'
+ panel.querySelector('input').oninput=e=>paint($('#panel canvas'),i,+e.target.value)
+ paint($('#panel canvas'),i)
+ }else if(i===3){
+ panel.innerHTML='<label>选择图片<input type="file" accept="image/*"></label><label>输出宽度（像素）<input type="number" min="1" max="8192" value="1080"></label><output></output><canvas hidden></canvas>'
+ let [file,w]=panel.querySelectorAll('input'),im,c=$('#panel canvas'),o=$('output')
+ w.oninput=()=>{
+ save.hidden=c.hidden=true
+ if(!im)return
+ let h=Math.max(1,Math.round(w.value*im.height/im.width))
+ if(!w.value||!w.validity.valid||h>8192||h*w.value>25000000){o.textContent='请调整宽度，长边上限 8192 像素，总像素上限 2500 万';return}
+ c.width=+w.value;c.height=h;c.getContext('2d').drawImage(im,0,0,c.width,h);o.textContent=c.width+' × '+h+' px';save.hidden=c.hidden=false
+ }
+ file.onchange=async()=>{im=null;save.hidden=c.hidden=true;let f=file.files[0];if(!f)return
+ try{let img=await createImageBitmap(f);if(file.files[0]!==f)return;im=img;w.value=Math.min(1080,im.width);w.oninput()}catch{o.textContent='无法读取，请换一张图片'}}
+ }else if(i===4){
+ panel.innerHTML='<input aria-label="选色" type="color" value="#c1fb66"><label>HEX<input value="#c1fb66"></label><output></output>'
+ let [picker,hex]=panel.querySelectorAll('input')
+ picker.oninput=()=>{hex.value=picker.value;hex.oninput()}
+ hex.oninput=()=>{let v=hex.value.trim().replace(/^#/,'');if(v.length===3)v=v.replace(/./g,x=>x+x)
+ if(!/^[a-f0-9]{6}$/i.test(v)){$('output').textContent='请输入 3 或 6 位十六进制颜色';return}
+ picker.value='#'+v;$('output').textContent='rgb('+v.match(/../g).map(x=>parseInt(x,16)).join(', ')+')'}
+ hex.oninput()
+ }else{
+ panel.innerHTML='<textarea rows="8" aria-label="待统计文字" placeholder="输入或粘贴文字"></textarea><output></output>'
+ let t=$('textarea');t.oninput=()=>{let s=t.value;$('output').textContent='字符 '+[...s].length+'　非空白字符 '+[...s.replace(/\s/g,'')].length+'　汉字 '+(s.match(/\p{Script=Han}/gu)||[]).length+'　英文单词 '+(s.match(/[a-z]+/gi)||[]).length};t.oninput()
+ }
+ d.showModal()
+}
+save.onclick=()=>{let link=document.createElement('a');link.download=$('#title').textContent+'.png';link.href=$('#panel canvas').toDataURL();link.click()}
+
+const editor=$('#editor'),fields=$('#fields'),msg=$('#msg'),key=$('#key'),draftKey='rainsworkshop-v1'
+let live=JSON.parse($('#defaults').textContent),edit,base,view=false,ready=false
+const api='https://api.github.com/repos/www5201158-lab/rainsworkshop/contents/content.json'
+const encode=c=>JSON.stringify(c,null,2)
+function form(){
+ fields.replaceChildren()
+ function input(box,obj,k,label){
+ let l=el('label',label),f=el('input');f.value=obj[k]||''
+ f.oninput=()=>{obj[k]=f.value;msg.textContent='有未保存的修改'}
+ l.append(f);box.append(l)
+ }
+ function action(box,title,fn){let b=el('button',title);b.onclick=()=>{fn();form();msg.textContent='有未保存的修改'};box.append(b)}
+ input(fields,edit,'brand','站名');input(fields,edit,'heading','首页标题');input(fields,edit,'intro','简介')
+ let list=edit.items
+ ;['作品','H5 工具'].forEach((name,g)=>{
+ fields.append(el('h3',name))
+ let items=list.filter(x=>x.group===g)
+ items.forEach((x,j)=>{
+ let box=el('fieldset');fields.append(box)
+ box.append(el('legend',x.id==null?'自定义'+name:'内置 · '+names[x.id]))
+ input(box,x,'name','名称');input(box,x,'desc','说明');input(box,x,'cover','封面图片网址（HTTPS，可选）')
+ if(x.id==null)input(box,x,'url',g?'工具网址（HTTPS）':'作品链接（HTTPS，可选）')
+ function swap(y){let a=list.indexOf(x),b=list.indexOf(y);[list[a],list[b]]=[y,x]}
+ if(j)action(box,'↑ 上移',()=>swap(items[j-1]))
+ if(j<items.length-1)action(box,'↓ 下移',()=>swap(items[j+1]))
+ action(box,'移除',()=>list.splice(list.indexOf(x),1))
+ })
+ action(fields,'＋ 添加'+name,()=>list.push({group:g,name:'新'+name}))
+ })
+ names.forEach((name,id)=>{if(!list.some(x=>x.id===id))action(fields,'恢复 '+name,()=>list.push({id,name,group:+(id>=3)}))})
+}
+function valid(){
+ let bad=edit.items.find(x=>!x.name.trim()||x.cover&&!safe(x.cover)||x.url&&!safe(x.url)||x.group&&x.id==null&&!safe(x.url))
+ if(bad||!edit.brand.trim()||!edit.heading.trim()){msg.textContent='检查名称、标题和 HTTPS 链接 '+(bad?.name||'');return false}
+ return true
+}
+function storeDraft(){
+ try{localStorage.setItem(draftKey,JSON.stringify({edit,base}));msg.textContent='草稿已保存到本机'}catch{msg.textContent='浏览器存储不可用，请导出 JSON'}
+}
+function manage(){
+ if(!ready||location.hash!=='#admin'||editor.open)return
+ if(!edit){
+ let cached
+ try{cached=JSON.parse(localStorage.getItem(draftKey))}catch{}
+ edit=cached?.edit||structuredClone(live);base=cached?.base||encode(live)
+ msg.textContent=cached?'已加载本机草稿':''
+ }
+ form();editor.showModal()
+}
+$('#draft').onclick=storeDraft
+$('#restore').onclick=()=>{if(confirm('放弃本机修改，恢复当前页面加载的版本？')){edit=structuredClone(live);base=encode(live);localStorage.removeItem(draftKey);form();render(live);$('#preview').hidden=true;msg.textContent='已恢复'}}
+$('#see').onclick=()=>{if(valid()){render(edit);$('#preview').hidden=false;editor.close();scrollTo(0,0)}}
+$('#leave').onclick=()=>editor.close()
+editor.onclose=()=>{key.value='';if(location.hash==='#admin')history.replaceState(null,'',location.href.split('#')[0])}
+onhashchange=()=>{if(location.hash!=='#admin')editor.close();else manage()}
+$('#export').onclick=()=>{if(valid()){let a=el('a');a.href=URL.createObjectURL(new Blob([encode(edit)],{type:'application/json'}));a.download='content.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}}
+$('#publish').onclick=async()=>{
+ if(!valid())return
+ if(!key.value.trim()){msg.textContent='请输入仅限此仓库的令牌';return}
+ let headers={Authorization:'Bearer '+key.value.trim(),'Content-Type':'application/json'}
+ key.value=''
+ let snapshot=structuredClone(edit)
+ let pub=$('#publish');pub.disabled=true;msg.textContent='正在核对远端版本…'
+ try{
+ let r=await fetch(api+'?ref=main',{headers,cache:'no-store',redirect:'error'})
+ if(!r.ok)throw Error('读取失败 '+r.status+'，请检查仓库、令牌和 content.json')
+ let file=await r.json()
+ let remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
+ if(encode(remote)!==base)throw Error('线上内容已有变化，请先导出草稿，刷新后核对版本。')
+ let content=btoa(unescape(encodeURIComponent(encode(snapshot))))
+ let res=await fetch(api,{method:'PUT',headers,redirect:'error',body:JSON.stringify({branch:'main',sha:file.sha,message:'Update Rains Workshop content',content})})
+ if(!res.ok)throw Error('发布失败 '+res.status+'，请检查权限或刷新核对版本。')
+ live=snapshot;base=encode(live);render(live);$('#preview').hidden=true
+ if(encode(edit)===base)localStorage.removeItem(draftKey)
+ msg.textContent='已提交至 GitHub，等待 Pages 部署。'
+ }catch(e){msg.textContent=e.message}finally{pub.disabled=false}
+}
+async function init(){
+ if(location.protocol!=='file:'){
+ try{let r=await fetch('./content.json',{cache:'no-store'});if(!r.ok)throw Error();live=await r.json()}
+ catch{$('#publish').disabled=true;$('#publish').textContent='配置加载失败，请刷新'}
+ }
+ render(live);ready=true;manage()
+}
+init()
+</script>
+</html>
