@@ -29,15 +29,45 @@ footer{margin-top:52px}#editor{max-width:670px}#editor fieldset{margin:12px 0}#e
 #uploadArea{background:#20241e;text-align:center;padding:16px}#uploadArea label{font-weight:bold;color:#c1fb66;cursor:pointer;font-size:17px}
 #editor #bar{border-top:1px solid #444}#editor #bar button{font-size:13px;padding:8px}
 @media(max-width:600px){header button{padding:10px 14px;font-size:14px}header{padding:20px 0;gap:6px}main small{font-size:10px;letter-spacing:1px}.grid{gap:18px}#editor{padding:12px}footer{margin-top:20px}}
+#talk{max-width:840px;margin:42px auto;border-top:1px solid #38393e;padding:25px 0}
+#talk button,#submitWork button,.pick,.editMine{padding:10px 16px;font-size:14px;white-space:nowrap}
+.accent{background:#c1fb66;color:#101113;font-weight:bold}#talk span,#progress{font:14px/1.5 Arial;color:#bbb}
+#nick{max-width:240px}#talk textarea{margin:0 0 10px;resize:vertical}#thread{margin-top:32px}
+#thread article{padding:18px 0;border-top:1px solid #323336;overflow-wrap:anywhere}
+#thread p{white-space:pre-wrap;font-size:16px;color:#eee;margin:6px 0}
+#thread button,#reply button,#reloadComments,.editMine{border:0;background:transparent;color:#c1fb66}
+#thread article article{margin:12px 0 0 18px;padding:4px 0 0 16px;border:0;border-left:2px solid #444}
+#reply{padding:4px 0}#thread .row{gap:6px}#thread strong{margin-right:auto}
+.shots{display:grid;grid-template-columns:2fr 1fr;gap:14px}.shots iframe,#shot{display:block;width:100%;aspect-ratio:1.5;border:0;border-radius:12px;background:#25262a}
+#submitWork .shots button,.pick{display:inline-block;margin:10px 4px 0 0;border-radius:12px;background:#24252a;cursor:pointer}.pick input{display:none}
+#submitWork label{font-size:14px;color:#ccc}#submitWork #progress{overflow-wrap:anywhere}
+#editor summary{display:flex;align-items:center;justify-content:space-between}#editor summary:after{content:'编辑';color:#c1fb66;flex-shrink:0}
+#editor details[open]>summary:after{content:'收起'}#publishBox summary:after{content:'展开'}
+button:disabled{opacity:.55;cursor:wait}.tile:has(.editMine){padding-bottom:38px}.tile:has(.editMine) .copy{bottom:47px}.editMine{position:absolute;bottom:0;left:0}
+@media(max-width:580px){.shots{display:block}#shot{max-width:130px;margin-top:12px}#thread span{font-size:12px}#talk .row{gap:6px}}
 </style>
 <header><a href="#"><b></b></a><button id="new" disabled>＋ 上传作品</button></header>
-<main><div class="row"><h1>作品展示</h1><small id="total"></small></div><div class="grid"></div></main>
-<footer><span id="credit"></span><a href="#admin">作品管理 ↗</a></footer>
+<main><div class="row"><h1>作品展示</h1><small id="total"></small></div><div id="posted" hidden></div><div class="grid"></div><button hidden id="moreWorks">更多作品</button></main>
+<section id="talk">
+<div class="row"><h2>留言区</h2><button id="reloadComments">刷新留言</button></div>
+<form id="post"><input id="nick" placeholder="昵称（可选）" aria-label="昵称" maxlength="32">
+<div id="reply" hidden><span></span><button type="button">取消回复</button></div>
+<textarea id="words" rows="3" maxlength="800" placeholder="聊聊你喜欢的作品，或留个建议…" aria-label="留言内容" required></textarea>
+<div class="row"><span id="feedback" role="status">公开留言，请勿填写私人信息</span><button class="accent">发表留言</button></div></form>
+<div id="thread"></div><button id="older" hidden>更多留言</button>
+</section>
+<dialog id="submitWork"><div class="row"><h2>上传作品</h2><button id="cancelSend">关闭</button></div>
+<label>HTML 单文件 · 最大 2 MiB<input type="file" id="sourceFile" accept=".htm,.html"></label>
+<label>作品名称<input id="workName" maxlength="80"></label>
+<div class="shots"><iframe title="作品实时预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div><img id="shot" alt="作品封面" hidden><button id="retake">重新截帧</button><label class="pick">自选封面<input type="file" id="picture" accept="image/jpeg,image/png,image/webp"></label></div></div>
+<p>无需登录。作品和源码将公开，请确认有权发布且不含私密信息。使用同一浏览器可以编辑自己的投稿，清除浏览器数据后将失去编辑权限。</p>
+<div class="row"><span id="progress" role="status"></span><button id="sendWork" class="accent">公开发布</button></div></dialog>
+<footer><span id="credit"></span><a href="#admin">站主作品管理</a></footer>
 <dialog aria-labelledby="title"><div class="row"><h2 id="title"></h2><button aria-label="关闭" onclick="this.closest('dialog').close()">✕</button></div><div id="panel"></div><button id="save">下载 PNG ↓</button></dialog>
 <a hidden id="preview" href="#admin">草稿预览 · 返回编辑</a>
 <dialog id="editor" aria-label="作品管理">
 <div class="row"><h2>作品管理</h2><button id="leave">关闭</button></div>
-<p>草稿仅保存在本机当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
+<p>此处管理原 GitHub 作品。访客投稿请在首页点击「编辑我的作品」。草稿仅保存在当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
 <div id="uploadArea"><label>选择或拖入 HTML 作品<input type="file" id="upload" accept=".html,.htm"></label><p>仅限可信的 UTF-8 单文件，每个最多 2 MiB。请内嵌 CSS、JS 和图片，或使用完整 HTTPS 地址。工具在隔离环境运行，部分存储、弹窗和跨域请求可能受限。</p><p>选择文件后可修改名称、上传封面和预览。发布会公开源码，移除卡片不会清除历史文件。请勿上传密钥或隐私数据。</p></div>
 <div id="fields"></div>
 <details id="publishBox"><summary>发布到 GitHub</summary>
@@ -47,7 +77,7 @@ footer{margin-top:52px}#editor{max-width:670px}#editor fieldset{margin:12px 0}#e
 <div id="bar"><output id="msg" role="status"></output><button id="draft">保存草稿</button><button id="see">预览画廊</button><button id="export">导出 JSON</button><button id="restore">放弃草稿</button></div>
 </dialog>
 <dialog id="viewer"><div class="row"><strong></strong><button id="share">复制链接</button><button id="exitTool">关闭</button></div><iframe title="作品预览" sandbox="allow-scripts allow-downloads" referrerpolicy="no-referrer"></iframe></dialog>
-<script id="defaults" type="application/json">{"brand": "Rains Workshop", "heading": "数字作品集 / 工具箱", "intro": "探索色彩、光影和代码。点击作品，动手调出自己的版本。", "items": [{"name": "落日山海", "id": 0, "group": 0}, {"name": "极光曲线", "id": 1, "group": 0}, {"name": "星环轨迹", "id": 2, "group": 0}, {"name": "图片缩放", "id": 3, "group": 1}, {"name": "颜色转换", "id": 4, "group": 1}, {"name": "字数统计", "id": 5, "group": 1}]}</script>
+<script id="defaults" type="application/json">{"brand": "Rains Workshop", "heading": "数字作品集 / 工具箱", "intro": "探索色彩、光影和代码。点击作品，动手调出自己的版本。", "items": [{"name": "fight game", "group": 1, "slug": "index", "asset": "tools/a37cda4a-bf75-4b67-b94a-346f7ebe391b.json"}, {"name": "图片缩放", "id": 3, "group": 1}, {"name": "颜色转换", "id": 4, "group": 1}, {"name": "字数统计", "id": 5, "group": 1}]}</script>
 <script>
 const $=q=>document.querySelector(q),d=$('dialog'),panel=$('#panel'),save=$('#save')
 const names=['落日山海','极光曲线','星环轨迹','图片缩放','颜色转换','字数统计']
@@ -98,7 +128,7 @@ async function copyLink(x,b){
  try{await navigator.clipboard.writeText(url);b.textContent='已复制';setTimeout(()=>b.textContent='复制链接',1800)}
  catch{prompt('复制此链接',url)}
 }
-function canShare(x){return !x.pending&&live.items.some(y=>toolId(y)===toolId(x)&&y.asset===x.asset)}
+function canShare(x){if(x.guest)return true;return !x.pending&&live.items.some(y=>toolId(y)===toolId(x)&&y.asset===x.asset)}
 function shareButton(x){
  const b=el('button','复制链接');b.className='copy';b.onclick=()=>copyLink(x,b);return b
 }
@@ -109,7 +139,7 @@ async function openTool(x){
  frame.remove()
  viewer.showModal()
  try{
- let html=x.pending
+ let html=x.guest?(await request('html/'+x.rev)).html:x.pending
  if(!html){
  if(!/^tools\/[a-f0-9-]{36}\.json$/.test(x.asset))throw Error()
  let r=await fetch('./'+x.asset,{credentials:'omit'})
@@ -117,7 +147,7 @@ async function openTool(x){
  html=(await r.json()).html
  }
  if(typeof html!=='string')throw Error()
- if(ticket===run){frame.srcdoc=html;viewer.append(frame)}
+ if(ticket===run){frame.srcdoc=x.guest?sandboxHTML(html):html;viewer.append(frame)}
  }catch{if(ticket===run){frame.srcdoc='<p>暂时无法加载作品，请在部署完成后刷新。</p>';viewer.append(frame)}}
 }
 $('#share').onclick=()=>copyLink(active,$('#share'))
@@ -133,7 +163,7 @@ function coverNode(x){
  const pic=el('img');pic.alt='';pic.referrerPolicy='no-referrer';pic.src=x.photo||src
  pic.onerror=()=>pic.replaceWith(art(x));return pic
  }
- return art(x)
+ let c=art(x);if(x.asset&&!x.guest&&!x.pending)legacyCover(x,c);return c
 }
 function art(x){
  let canvas=el('canvas')
@@ -151,7 +181,7 @@ function render(c){
  document.title=c.brand+' · 作品展示'
  $('header b').replaceChildren(el('em','✳ '),c.brand)
  $('#credit').textContent='© '+c.brand
- const grid=$('.grid'),list=c.items.filter(visible)
+ const grid=$('.grid'),list=[...community,...c.items.filter(visible)]
  grid.replaceChildren()
  $('#total').textContent='WORKS / '+String(list.length).padStart(2,'0')
  if(!list.length)grid.append(el('p','还没有作品，点击「上传作品」添加。'))
@@ -166,6 +196,7 @@ function render(c){
  }
  tile.append(b)
  if(toolId(x)&&canShare(x))tile.append(shareButton(x))
+ if(x.guest&&remember(x.guest)){let editButton=el('button','编辑我的作品');editButton.className='editMine';editButton.onclick=()=>submitDialog(x);tile.append(editButton)}
  grid.append(tile)
  }
 }
@@ -229,7 +260,7 @@ $('#upload').onchange=e=>{addFile(e.target.files[0]);e.target.value=''}
 $('#uploadArea').ondragover=e=>e.preventDefault()
 $('#uploadArea').ondrop=e=>{e.preventDefault();addFile(e.dataTransfer.files[0])}
 
-$('#new').onclick=()=>{manage(true);$('#upload').click()}
+$('#new').onclick=()=>submitDialog()
 async function pickPhoto(f,x){
  if(!f)return
  try{
@@ -250,7 +281,8 @@ function form(focus){
  function action(box,title,fn){let b=el('button',title);b.onclick=fn;box.append(b)}
  let list=edit.items,items=list.filter(visible)
  for(let [j,x] of items.entries()){
- let box=el('details'),title=el('summary',x.name);box.open=x===focus
+ let box=el('details'),title=el('summary',x.name);box.open=x===focus||(!focus&&j===0)
+ title.onclick=ev=>{ev.preventDefault();box.open=!box.open;if(box.open){box.querySelector('input')?.focus({preventScroll:true});box.scrollIntoView({block:'start'})}}
  fields.append(box);box.append(title)
  input(box,x,'name','作品名称').addEventListener('input',()=>title.textContent=x.name||'未命名')
  let pic=coverNode(x);pic.className='thumb';box.append(pic)
@@ -265,7 +297,7 @@ function form(focus){
  f.oninput=()=>{x.slug=f.value.trim().toLowerCase();path.textContent=address(x)}
  }
  box.append(path)
- action(box,'预览作品',()=>openTool(x))
+ action(box,'预览作品',()=>openTool(x));action(box,'保存编辑到草稿',()=>{storeDraft();render(edit);$('#preview').hidden=false;box.open=false})
  if(x.asset)box.append(shareButton(x))
  let l=el('label','替换 HTML，保留原链接'),replace=el('input');replace.type='file';replace.accept='.html,.htm';replace.onchange=()=>addFile(replace.files[0],x)
  l.append(replace);box.append(el('p',x.pending?'待发布':'已发布'),l)
@@ -283,7 +315,7 @@ function valid(){
  let uploads=edit.items.filter(x=>x.slug!==undefined)
  if(uploads.some(x=>!slugOK(x.slug)||x.slug.startsWith('builtin-')||(!x.pending&&!x.asset))||new Set(uploads.map(x=>x.slug)).size!==uploads.length){msg.textContent='分享短名须唯一，以小写字母或数字开头，可含短横线，不能以 builtin- 开头';return false}
  let bad=edit.items.find(x=>!x.name.trim()||x.cover&&!safe(x.cover)||x.url&&!safe(x.url)||x.group&&!x.slug&&x.id==null&&!safe(x.url))
- if(bad||!edit.brand.trim()||!edit.heading.trim()){msg.textContent='检查名称、标题和 HTTPS 链接 '+(bad?.name||'');return false}
+ if(bad||!edit.brand.trim()){msg.textContent='检查名称、标题和 HTTPS 链接 '+(bad?.name||'');return false}
  return true
 }
 function storeDraft(){
@@ -299,7 +331,7 @@ function manage(force=false){
  }
  form();editor.showModal();editor.scrollTop=0
 }
-$('#draft').onclick=storeDraft
+$('#draft').onclick=()=>{storeDraft();render(edit);$('#preview').hidden=false}
 $('#restore').onclick=()=>{if(confirm('放弃本机修改，恢复当前页面加载的版本？')){edit=structuredClone(live);base=encode(live);localStorage.removeItem(draftKey);form();render(live);$('#preview').hidden=true;msg.textContent='已恢复'}}
 $('#see').onclick=()=>{if(valid()){render(edit);$('#preview').hidden=false;editor.close();scrollTo(0,0)}}
 $('#leave').onclick=()=>editor.close()
@@ -346,13 +378,190 @@ $('#publish').onclick=async()=>{
  }
  }catch(e){msg.textContent=e.message}finally{pub.disabled=false}
 }
+const endpoint='https://rains-workshop-gallery.www5201158.chatgpt.site/'
+const byId=id=>document.getElementById(id)
+let community=[],replyTo=null,comments=[],page=0,wp=0
+async function request(path,data){
+ const res=await fetch(endpoint+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',redirect:'error'}:{credentials:'omit',cache:'no-store'})
+ const value=await res.json()
+ if(!res.ok)throw Error(value.error||'服务不可用')
+ return value
+}
+const record=r=>({name:r.title,slug:'post-'+r.id,guest:r.id,rev:r.rev,group:1,cover:endpoint+'photo/'+r.rev})
+function remember(id){try{return localStorage.getItem('rw-post-'+id)}catch{return null}}
+function showComments(){
+ const root=byId('thread');root.replaceChildren()
+ if(!comments.length)root.append(el('p','还没有留言，欢迎写下第一条。'))
+ let map=new Map(comments.map(c=>[c.id,c])),blocks=new Map()
+ for(let c of comments){
+ let block=el('article'),row=el('div'),reply=el('button','回复'),target=map.get(c.parent)
+ row.className='row';row.append(el('strong',c.title),el('span',new Date(c.stamp).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})),reply)
+ reply.onclick=()=>{replyTo=c.id;$('#reply').hidden=false;$('#reply span').textContent='回复 '+c.title;$('#words').focus();$('#post').scrollIntoView({block:'center'})}
+ block.append(row,el('p',(target?'回复 '+target.title+' · ':c.parent?'回复早前留言 · ':'')+c.body))
+ blocks.set(c.id,block)
+ }
+ for(let c of comments){
+ let parent=map.get(c.parent)
+ if(!parent)root.append(blocks.get(c.id))
+ }
+ for(let c of [...comments].reverse()){
+ let t=map.get(c.parent)
+ if(!t)continue
+ while(map.has(t.parent))t=map.get(t.parent)
+ blocks.get(t.id).append(blocks.get(c.id))
+ }
+}
+async function loadTalk(more=false){
+ let next=more?page+1:0
+ try{
+ let rows=await request('comments?p='+next);page=next
+ comments=[...new Map([...(more?comments:[]),...rows].map(c=>[c.id,c])).values()]
+ showComments();$('#older').hidden=rows.length<50
+ }catch{$('#feedback').textContent='留言暂时无法加载，请点击刷新留言'}
+}
+$('#reply button').onclick=()=>{replyTo=null;$('#reply').hidden=true}
+$('#older').onclick=()=>loadTalk(true)
+$('#reloadComments').onclick=()=>loadTalk()
+$('#post').onsubmit=async e=>{
+ e.preventDefault()
+ let b=$('#post .accent'),status=$('#feedback')
+ if(!$('#words').value.trim()||b.disabled)return
+ b.disabled=true
+ try{
+ let row=await request('comments',{title:$('#nick').value.trim()||'访客',body:$('#words').value.trim(),parent:replyTo,key:crypto.randomUUID()})
+ comments.unshift(row);$('#words').value='';$('#reply button').click();showComments();status.textContent='留言已发表'
+ }catch(e){status.textContent=e.message}finally{b.disabled=false}
+}
+function sandboxHTML(html,grab=false){
+ const policy="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'unsafe-inline' https:; img-src data: blob: https:; media-src data: blob: https:; font-src data: https:; connect-src https:; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"
+ return '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+policy+'"><meta name="referrer" content="no-referrer">'+(grab?'<script>('+takeFrame.toString()+')()<\/script>':'')+html.replace(/<!doctype[^>]*>/i,'')
+}
+function takeFrame(){
+ const original=HTMLCanvasElement.prototype.getContext
+ HTMLCanvasElement.prototype.getContext=function(type,...options){
+ if(/^(experimental-)?webgl2?$/.test(type))options[0]={...options[0],preserveDrawingBuffer:true}
+ return original.call(this,type,...options)
+ }
+ async function shoot(){
+ try{
+ let c=document.createElement('canvas');c.width=840;c.height=560
+ const ctx=c.getContext('2d');ctx.fillStyle='#14151a';ctx.fillRect(0,0,840,560)
+ let target=[...document.querySelectorAll('canvas')].filter(x=>x.clientWidth>innerWidth*.5&&x.clientHeight>innerHeight*.45).sort((a,b)=>b.width*b.height-a.width*a.height)[0]
+ let source=target
+ if(!source){
+ const tree=document.documentElement.cloneNode(true)
+ const copies=tree.querySelectorAll('*'),src=document.querySelectorAll('html *')
+ for(let i=0;i<Math.min(copies.length,3000);i++){
+ let n=copies[i],o=src[i]
+ if(!o||/^(SCRIPT|STYLE|LINK|META|IFRAME|NOSCRIPT|OBJECT|EMBED)$/.test(n.tagName)){n.remove();continue}
+ let st=getComputedStyle(o)
+ for(let key of ['color','background-color','background-image','font-size','font-family','line-height','transform','opacity','height','width','box-sizing','margin','padding','border','display','position','top','left','right','bottom','text-align','align-items','justify-content','flex-direction','font-weight','border-radius','gap','overflow','grid-template-columns'])n.style.setProperty(key,st.getPropertyValue(key))
+ n.style.animation='none';n.style.transition='none'
+ if(n.tagName==='CANVAS'){let img=document.createElement('img');try{img.src=o.toDataURL()}catch{}img.style.cssText=n.style.cssText;n.replaceWith(img)}
+ }
+ let wrap=document.createElement('div');wrap.style.cssText='width:100%;height:100%;overflow:hidden;background:white'
+ let body=tree.querySelector('body');wrap.style.background=getComputedStyle(document.documentElement).backgroundColor==='rgba(0, 0, 0, 0)'?'white':getComputedStyle(document.documentElement).backgroundColor
+ wrap.append(body)
+ let svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+innerWidth+'" height="'+innerHeight+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(wrap)+'</foreignObject></svg>'
+ source=new Image();source.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await source.decode()
+ }
+ let k=Math.max(840/source.width,560/source.height),w=source.width*k,h=source.height*k
+ ctx.drawImage(source,(840-w)/2,(560-h)/2,w,h)
+ parent.postMessage({shot:c.toDataURL('image/jpeg',.84)},'*')
+ }catch(err){parent.postMessage({shot:false,reason:err.name},'*')}
+ }
+ addEventListener('message',e=>{if(e.source===parent&&e.data==='capture')requestAnimationFrame(shoot)})
+ addEventListener('load',()=>setTimeout(shoot,1900))
+}
+const send=$('#submitWork'),progress=$('#progress'),shot=$('#shot'),sendButton=$('#sendWork')
+let currentHTML='',currentPost=null,custom=false,shotWindow=null,delay
+function displayShot(src){shot.src=src;shot.hidden=false;progress.textContent='封面已就绪'}
+function monitor(){
+ clearTimeout(delay);delay=setTimeout(()=>{if(shot.hidden)progress.textContent='截帧超时，请重新截帧或自选封面'},11000)
+}
+function runPreview(html){
+ currentHTML=html;custom=false;shot.hidden=true;progress.textContent='正在从预览截帧…'
+ let f=$('#submitWork iframe'),next=f.cloneNode(false)
+ next.srcdoc=sandboxHTML(html,true);f.replaceWith(next);shotWindow=next.contentWindow;monitor()
+}
+function jpeg(v){return typeof v==='string'&&v.length<1000000&&/^data:image\/jpeg;base64,\/9j\//.test(v)}
+addEventListener('message',e=>{
+ if(!send.open||!shotWindow||e.source!==shotWindow||custom)return
+ if(jpeg(e.data?.shot))displayShot(e.data.shot)
+ else if(e.data?.shot===false)progress.textContent='无法截帧，请自选封面 '+e.data.reason
+})
+$('#retake').onclick=()=>{if(!shotWindow)return;custom=false;progress.textContent='截帧中…';shotWindow.postMessage('capture','*');monitor()}
+$('#picture').onchange=async e=>{
+ let file=e.target.files[0];if(!file)return
+ try{
+ if(file.size>12582912||!/^image\/(jpeg|png|webp)$/.test(file.type))throw Error('请选择 12 MiB 以内的图片')
+ let img=await createImageBitmap(file),c=el('canvas');c.width=840;c.height=560
+ let k=Math.max(840/img.width,560/img.height),w=img.width*k,h=img.height*k
+ c.getContext('2d').drawImage(img,(840-w)/2,(560-h)/2,w,h);img.close();custom=true;displayShot(c.toDataURL('image/jpeg',.84))
+ }catch(e){progress.textContent=e.message}
+}
+async function submitDialog(x=null){
+ currentPost=x;currentHTML='';shot.hidden=true;progress.textContent='';$('#workName').value=x?.name||''
+ $('#sourceFile').value='';$('#picture').value='';$('#submitWork h2').textContent=x?'编辑作品':'上传作品'
+ sendButton.textContent=x?'保存修改':'公开发布';send.showModal()
+ if(!x){$('#sourceFile').click();return}
+ try{let data=await request('html/'+x.rev);if(send.open&&currentPost===x&&!currentHTML)runPreview(data.html)}catch{progress.textContent='无法加载原作，请重新选择文件'}
+}
+$('#sourceFile').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return
+ try{
+ if(!/\.html?$/i.test(f.name)||!f.size||f.size>2097152)throw Error('请选择 2 MiB 以内的 HTML 文件')
+ let html=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
+ if(!$('#workName').value)$('#workName').value=f.name.replace(/\.html?$/i,'')
+ runPreview(html)
+ }catch(e){progress.textContent=e.message}
+}
+$('#cancelSend').onclick=()=>send.close()
+send.onclose=()=>{shotWindow=null;$('#submitWork iframe').removeAttribute('srcdoc');clearTimeout(delay)}
+sendButton.onclick=async()=>{
+ let title=$('#workName').value.trim()
+ if(!title||!currentHTML||shot.hidden){progress.textContent='请确认名称、HTML 和封面已就绪';return}
+ let id=currentPost?.guest,k=id?remember(id):crypto.randomUUID()
+ sendButton.disabled=true;progress.textContent='正在发布…'
+ try{
+ let row=await request('works',{title,id,key:k,html:currentHTML,photo:shot.src})
+ let x=record(row)
+ try{localStorage.setItem('rw-post-'+row.id,k)}catch{alert('作品已发布，但此浏览器无法保存编辑凭据')}
+ community=[x,...community.filter(i=>i.guest!==row.id)];render(live);send.close()
+ $('#posted').replaceChildren(el('strong','已发布 · '+title),shareButton(x));$('#posted').hidden=false;scrollTo(0,0)
+ }catch(e){progress.textContent=e.message}finally{sendButton.disabled=false}
+}
+async function loadWorks(){
+ try{
+ let rows=await request('works?p='+wp)
+ community=[...new Map([...community,...rows.map(record)].map(x=>[x.guest,x])).values()]
+ $('#moreWorks').hidden=rows.length<50;wp++;render(live)
+ }catch{$('#moreWorks').hidden=false;$('#moreWorks').textContent='重新加载访客作品'}
+}
+$('#moreWorks').onclick=loadWorks
+function legacyCover(x,canvas){
+ if(!/^tools\/[a-f0-9-]{36}\.json$/.test(x.asset))return
+ let key='frame:'+x.asset
+ function apply(src){let image=el('img');image.alt='';image.className=canvas.className;image.src=src;canvas.replaceWith(image)}
+ try{let cached=sessionStorage.getItem(key);if(jpeg(cached)){apply(cached);return}}catch{}
+ let f=el('iframe');f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.style='position:fixed;left:0;opacity:0.001;z-index:-1;top:0;width:900px;height:600px;border:0;pointer-events:none';f.tabIndex=-1
+ const clean=()=>{f.remove();removeEventListener('message',got)}
+ function got(e){if(e.source!==f.contentWindow||!jpeg(e.data?.shot))return;apply(e.data.shot);try{sessionStorage.setItem(key,e.data.shot)}catch{}clean()}
+ fetch('./'+x.asset).then(r=>r.json()).then(v=>{if(!canvas.isConnected)return;addEventListener('message',got);f.srcdoc=sandboxHTML(v.html,true);document.body.append(f);setTimeout(clean,22000)}).catch(clean)
+}
+
 async function init(){
  if(location.protocol!=='file:'){
  try{let r=await fetch('./content.json',{cache:'no-store'});if(!r.ok)throw Error();live=await r.json()}
  catch{$('#publish').disabled=true;$('#publish').textContent='配置加载失败，请刷新'}
  }
  render(live);ready=true;$('#new').disabled=false;manage()
+ loadTalk();loadWorks()
  let slug=new URLSearchParams(location.search).get('tool')
+ if(/^post-[a-f0-9-]{36}$/.test(slug)&&!editor.open){
+ try{let x=record(await request('work/'+slug.slice(5)));await openTool(x)}catch{$('#posted').hidden=false;$('#posted').textContent='未能加载该作品，请稍后重试。'}
+ return
+ }
  if(slug&&!editor.open){
  let x=live.items.find(y=>toolId(y)===slug)
  if(!x){$('main').prepend(el('p','该作品尚未上线或已移除。'));leaveRoute()}
