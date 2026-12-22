@@ -10,6 +10,11 @@
 .card p{margin:0 20px 18px;overflow-wrap:anywhere}.card{min-width:0;overflow-wrap:anywhere}
 #editor{width:min(94vw,850px)}fieldset{border:1px solid #414246;border-radius:16px;margin:18px 0;padding:15px;min-width:0}#editor button{margin:4px;font-size:14px}#editor input{padding:10px;margin:5px 0 12px}#editor label{font-size:14px;color:#ccc}#bar{position:sticky;bottom:0;background:#17181b;padding:8px 0}#msg{color:#c1fb66;margin:2px}#publish{background:#c1fb66;color:black}#preview{position:fixed;bottom:16px;right:16px;background:#c1fb66;color:black;padding:14px;border-radius:15px}
 @media(max-width:550px){header{flex-wrap:wrap;gap:12px}nav{width:100%}.grid{grid-template-columns:minmax(0,1fr)}}
+
+.shareWrap{display:grid;gap:7px;min-width:0}.shareWrap .card{width:100%}.copy{font-size:13px;color:#caf88a;background:none;padding:9px}
+#viewer{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;padding:0;margin:0}
+#viewer[open]{display:flex;flex-direction:column}#viewer .row{padding:10px 3%;gap:8px}#viewer strong{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#viewer iframe{flex:1;border:0;background:white;width:100%}#viewer button{font-size:14px;white-space:nowrap}
+#uploadArea{border:1px dashed #89aa69;padding:16px;border-radius:14px;margin:12px 0}#uploadArea p{margin:5px 0}#editor code{overflow-wrap:anywhere;color:#c1fb66;display:block}
 </style>
 <header><a href="#"><b><em>✳</em> Rains Workshop</b></a><nav><a href="#work">作品</a><a href="#tools">H5 工具</a><a href="https://github.com/www5201158-lab">GitHub ↗</a></nav></header>
 <main><small>●　CREATIVE PORTFOLIO</small><h1>数字作品集<em> / </em>工具箱</h1><p>探索色彩、光影和代码。点击作品，动手调出自己的版本。</p></main>
@@ -21,6 +26,7 @@
 <dialog id="editor" aria-label="内容管理">
 <div class="row"><h2>内容管理</h2><button id="leave">关闭</button></div>
 <p>草稿仅保存在本机当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
+<div id="uploadArea"><label>＋ 上传 H5 工具 · 选择或拖入 HTML 文件<input type="file" id="upload" accept=".html,.htm"></label><p>仅限可信的 UTF-8 单文件，每个最多 2 MiB。请内嵌 CSS、JS 和图片，或使用完整 HTTPS 地址。工具在隔离环境运行，部分存储、弹窗和跨域请求可能受限。</p><p>先预览，再展开底部「发布到 GitHub」。发布会公开源码，移除卡片不会清除历史文件。请勿上传密钥或隐私数据。</p></div>
 <div id="fields"></div>
 <details><summary>发布到 GitHub</summary>
 <p>目标仓库 www5201158-lab/rainsworkshop · main · content.json。请仅在本站或自己的本地副本使用。使用仅授权此仓库、Contents 读写的短期细粒度令牌。令牌仅用于直接请求 GitHub API，不写入草稿。首次发布前需先部署主页。</p>
@@ -28,6 +34,7 @@
 <button id="publish">确认公开发布</button></details>
 <div id="bar"><output id="msg" role="status"></output><button id="draft">保存草稿</button><button id="see">预览</button><button id="export">导出 JSON</button><button id="restore">放弃草稿</button></div>
 </dialog>
+<dialog id="viewer"><div class="row"><strong></strong><button id="share">复制链接</button><button id="exitTool">关闭</button></div><iframe title="H5 工具" sandbox="allow-scripts allow-downloads" referrerpolicy="no-referrer"></iframe></dialog>
 <script id="defaults" type="application/json">{"brand": "Rains Workshop", "heading": "数字作品集 / 工具箱", "intro": "探索色彩、光影和代码。点击作品，动手调出自己的版本。", "items": [{"name": "落日山海", "id": 0, "group": 0}, {"name": "极光曲线", "id": 1, "group": 0}, {"name": "星环轨迹", "id": 2, "group": 0}, {"name": "图片缩放", "id": 3, "group": 1}, {"name": "颜色转换", "id": 4, "group": 1}, {"name": "字数统计", "id": 5, "group": 1}]}</script>
 <script>
 const $=q=>document.querySelector(q),d=$('dialog'),panel=$('#panel'),save=$('#save')
@@ -67,6 +74,45 @@ function safe(url){
  if(!url)return ''
  try{let u=new URL(url);return u.protocol==='https:'?u.href:''}catch{return ''}
 }
+
+const site='https://www5201158-lab.github.io/rainsworkshop/'
+const slugOK=v=>/^[a-z0-9][a-z0-9-]{0,47}$/.test(v)
+const toolId=x=>x.slug||(x.id>=3?'builtin-'+x.id:'')
+const address=x=>site+'?tool='+encodeURIComponent(toolId(x))
+const viewer=$('#viewer'),frame=$('#viewer iframe')
+let active,run=0
+async function copyLink(x,b){
+ const url=address(x)
+ try{await navigator.clipboard.writeText(url);b.textContent='已复制';setTimeout(()=>b.textContent='复制链接',1800)}
+ catch{prompt('复制此链接',url)}
+}
+function canShare(x){return !x.pending&&live.items.some(y=>y.group===1&&toolId(y)===toolId(x)&&y.asset===x.asset)}
+function shareButton(x){
+ const b=el('button','复制链接');b.className='copy';b.onclick=()=>copyLink(x,b);return b
+}
+async function openTool(x){
+ const ticket=++run;active=x
+ $('#viewer strong').textContent=x.name
+ $('#share').hidden=!canShare(x)
+ frame.remove()
+ viewer.showModal()
+ try{
+ let html=x.pending
+ if(!html){
+ if(!/^tools\/[a-f0-9-]{36}\.json$/.test(x.asset))throw Error()
+ let r=await fetch('./'+x.asset,{credentials:'omit'})
+ if(!r.ok)throw Error()
+ html=(await r.json()).html
+ }
+ if(typeof html!=='string')throw Error()
+ if(ticket===run){frame.srcdoc=html;viewer.append(frame)}
+ }catch{if(ticket===run){frame.srcdoc='<p>暂时无法加载工具，请在部署完成后刷新。</p>';viewer.append(frame)}}
+}
+$('#share').onclick=()=>copyLink(active,$('#share'))
+$('#exitTool').onclick=()=>viewer.close()
+function leaveRoute(){if(new URLSearchParams(location.search).has('tool'))history.replaceState(null,'',location.pathname)}
+viewer.onclose=()=>{run++;frame.remove();frame.srcdoc='';leaveRoute()}
+d.onclose=leaveRoute
 function render(c){
  document.title=c.brand+' · 个人作品与 H5 工具'
  $('header b').replaceChildren(el('em','✳ '),c.brand)
@@ -78,17 +124,19 @@ function render(c){
  for(let item of c.items){
  let {id:i,name:n,group:g}=item
  let url=safe(item.url),cover=safe(item.cover)
- let b=el(url?'a':i==null?'article':'button')
+ let b=el(url?'a':i==null&&!item.slug?'article':'button')
  b.className='card'+(g&&!cover?' tool':'')
  if(url){b.href=url;b.target='_blank';b.rel='noopener noreferrer'}
+ else if(item.slug)b.onclick=()=>openTool(item)
  else if(i!=null)b.onclick=()=>openItem(i,n)
  if(cover){let pic=el('img');pic.src=cover;pic.alt=n;pic.referrerPolicy='no-referrer';b.append(pic)}
  else if(i!=null&&i<3){let canvas=el('canvas');paint(canvas,i);b.append(canvas)}
  let label=el('strong',n);label.dataset.mark=['⤢','◉','Aa'][i-3]||'◇'
- if(url||i!=null)label.prepend(el('i','↗'))
+ if(url||i!=null||item.slug)label.prepend(el('i','↗'))
  b.append(label)
  if(item.desc)b.append(el('p',item.desc))
- grids[g].append(b)
+ if(g&&toolId(item)&&canShare(item)){let wrap=el('div');wrap.className='shareWrap';wrap.append(b,shareButton(item));grids[g].append(wrap)}
+ else grids[g].append(b)
  }
  grids.forEach(g=>g.parentElement.hidden=!g.children.length)
 }
@@ -130,6 +178,27 @@ const editor=$('#editor'),fields=$('#fields'),msg=$('#msg'),key=$('#key'),draftK
 let live=JSON.parse($('#defaults').textContent),edit,base,view=false,ready=false
 const api='https://api.github.com/repos/www5201158-lab/rainsworkshop/contents/content.json'
 const encode=c=>JSON.stringify(c,null,2)
+
+async function addFile(file,x){
+ if(!file)return
+ try{
+ if(!/\.html?$/i.test(file.name)||!file.size||file.size>2097152)throw Error('请选择非空且不超过 2 MiB 的 HTML 文件')
+ let html=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+ if(!html.trim())throw Error('文件为空')
+ if(!x){
+ let name=file.name.replace(/\.html?$/i,'')
+ let slug=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40).replace(/^-+|-+$/g,'')
+ if(!slug||slug.startsWith('builtin-')||edit.items.some(t=>t.slug===slug))slug='app-'+crypto.randomUUID().slice(0,8)
+ x={name:name||slug,group:1,slug};edit.items.push(x)
+ }
+ x.pending=html
+ form();msg.textContent='已读取 '+file.name+'，预览确认后再发布'
+ fields.querySelectorAll('fieldset')[edit.items.filter(y=>!y.group).length+edit.items.filter(y=>y.group).indexOf(x)]?.scrollIntoView({block:'center'})
+ }catch(e){msg.textContent=e.message}
+}
+$('#upload').onchange=e=>{addFile(e.target.files[0]);e.target.value=''}
+$('#uploadArea').ondragover=e=>e.preventDefault()
+$('#uploadArea').ondrop=e=>{e.preventDefault();addFile(e.dataTransfer.files[0])}
 function form(){
  fields.replaceChildren()
  function input(box,obj,k,label){
@@ -147,7 +216,19 @@ function form(){
  let box=el('fieldset');fields.append(box)
  box.append(el('legend',x.id==null?'自定义'+name:'内置 · '+names[x.id]))
  input(box,x,'name','名称');input(box,x,'desc','说明');input(box,x,'cover','封面图片网址（HTTPS，可选）')
- if(x.id==null)input(box,x,'url',g?'工具网址（HTTPS）':'作品链接（HTTPS，可选）')
+ if(x.slug!==undefined){
+ let path=el('code',address(x))
+ if(!x.asset){
+ let slug=el('input');slug.value=x.slug;slug.maxLength=48;slug.setAttribute('aria-label','分享短名')
+ slug.oninput=()=>{x.slug=slug.value.trim().toLowerCase();path.textContent=address(x)}
+ box.append('分享短名（小写字母、数字、短横线）',slug)
+ }
+ box.append(path)
+ let preview=el('button','预览 HTML');preview.onclick=()=>openTool(x);box.append(preview)
+ if(x.asset)box.append(shareButton(x))
+ let replace=el('input');replace.type='file';replace.accept='.html,.htm';replace.onchange=()=>addFile(replace.files[0],x)
+ box.append(el('p',x.pending?'待发布 · 可重新选择文件':'替换 HTML · 保留原链接'),replace)
+ }else if(x.id==null)input(box,x,'url',g?'工具网址（HTTPS）':'作品链接（HTTPS，可选）')
  function swap(y){let a=list.indexOf(x),b=list.indexOf(y);[list[a],list[b]]=[y,x]}
  if(j)action(box,'↑ 上移',()=>swap(items[j-1]))
  if(j<items.length-1)action(box,'↓ 下移',()=>swap(items[j+1]))
@@ -158,7 +239,9 @@ function form(){
  names.forEach((name,id)=>{if(!list.some(x=>x.id===id))action(fields,'恢复 '+name,()=>list.push({id,name,group:+(id>=3)}))})
 }
 function valid(){
- let bad=edit.items.find(x=>!x.name.trim()||x.cover&&!safe(x.cover)||x.url&&!safe(x.url)||x.group&&x.id==null&&!safe(x.url))
+ let uploads=edit.items.filter(x=>x.slug!==undefined)
+ if(uploads.some(x=>!slugOK(x.slug)||x.slug.startsWith('builtin-')||(!x.pending&&!x.asset))||new Set(uploads.map(x=>x.slug)).size!==uploads.length){msg.textContent='分享短名须唯一，以小写字母或数字开头，可含短横线，不能以 builtin- 开头';return false}
+ let bad=edit.items.find(x=>!x.name.trim()||x.cover&&!safe(x.cover)||x.url&&!safe(x.url)||x.group&&!x.slug&&x.id==null&&!safe(x.url))
  if(bad||!edit.brand.trim()||!edit.heading.trim()){msg.textContent='检查名称、标题和 HTTPS 链接 '+(bad?.name||'');return false}
  return true
 }
@@ -187,7 +270,7 @@ $('#publish').onclick=async()=>{
  if(!key.value.trim()){msg.textContent='请输入仅限此仓库的令牌';return}
  let headers={Authorization:'Bearer '+key.value.trim(),'Content-Type':'application/json'}
  key.value=''
- let snapshot=structuredClone(edit)
+ let before=encode(edit),snapshot=structuredClone(edit)
  let pub=$('#publish');pub.disabled=true;msg.textContent='正在核对远端版本…'
  try{
  let r=await fetch(api+'?ref=main',{headers,cache:'no-store',redirect:'error'})
@@ -195,12 +278,21 @@ $('#publish').onclick=async()=>{
  let file=await r.json()
  let remote=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(file.content),c=>c.charCodeAt(0))))
  if(encode(remote)!==base)throw Error('线上内容已有变化，请先导出草稿，刷新后核对版本。')
+ for(let x of snapshot.items.filter(x=>x.pending)){
+ msg.textContent='正在上传 '+x.name
+ const path='tools/'+crypto.randomUUID()+'.json'
+ const data=btoa(unescape(encodeURIComponent(JSON.stringify({html:x.pending}))))
+ const uploaded=await fetch(api.replace('content.json',path),{method:'PUT',headers,redirect:'error',body:JSON.stringify({branch:'main',message:'Publish H5 asset',content:data})})
+ if(!uploaded.ok)throw Error('文件上传失败 '+uploaded.status+'，目录尚未更新')
+ x.asset=path;delete x.pending
+ }
  let content=btoa(unescape(encodeURIComponent(encode(snapshot))))
+ if(content.length>1200000)throw Error('目录超过容量限制，请减少内容')
  let res=await fetch(api,{method:'PUT',headers,redirect:'error',body:JSON.stringify({branch:'main',sha:file.sha,message:'Update Rains Workshop content',content})})
  if(!res.ok)throw Error('发布失败 '+res.status+'，请检查权限或刷新核对版本。')
  live=snapshot;base=encode(live);render(live);$('#preview').hidden=true
- if(encode(edit)===base)localStorage.removeItem(draftKey)
- msg.textContent='已提交至 GitHub，等待 Pages 部署。'
+ if(encode(edit)===before){edit=structuredClone(live);form();localStorage.removeItem(draftKey)}else storeDraft()
+ msg.textContent='已提交，部署完成后可通过卡片复制链接。'
  }catch(e){msg.textContent=e.message}finally{pub.disabled=false}
 }
 async function init(){
@@ -209,6 +301,13 @@ async function init(){
  catch{$('#publish').disabled=true;$('#publish').textContent='配置加载失败，请刷新'}
  }
  render(live);ready=true;manage()
+ let slug=new URLSearchParams(location.search).get('tool')
+ if(slug&&!editor.open){
+ let x=live.items.find(y=>y.group&&toolId(y)===slug)
+ if(!x){$('main p').textContent='该工具尚未上线或已移除。';leaveRoute()}
+ else if(x.slug)openTool(x)
+ else openItem(x.id,x.name)
+ }
 }
 init()
 </script>
