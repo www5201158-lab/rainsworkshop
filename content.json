@@ -4,6 +4,12 @@
   "intro": "探索色彩、光影和代码。点击作品，动手调出自己的版本。",
   "items": [
     {
+      "name": "fight game",
+      "group": 1,
+      "slug": "index",
+      "asset": "tools/a37cda4a-bf75-4b67-b94a-346f7ebe391b.json"
+    },
+    {
       "name": "落日山海",
       "id": 0,
       "group": 0
