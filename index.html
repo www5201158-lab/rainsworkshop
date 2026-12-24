@@ -57,7 +57,7 @@ button:disabled{opacity:.55;cursor:wait}.tile:has(.editMine){padding-bottom:38px
 <div id="thread"></div><button id="older" hidden>更多留言</button>
 </section>
 <dialog id="submitWork"><div class="row"><h2>上传作品</h2><button id="cancelSend">关闭</button></div>
-<label>HTML 单文件 · 最大 2 MiB<input type="file" id="sourceFile" accept=".htm,.html"></label>
+<label>HTML 单文件 · 最大 10 MiB<input type="file" id="sourceFile" accept=".htm,.html"></label>
 <label>作品名称<input id="workName" maxlength="80"></label>
 <div class="shots"><iframe title="作品实时预览" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe><div><img id="shot" alt="作品封面" hidden><button id="retake">重新截帧</button><label class="pick">自选封面<input type="file" id="picture" accept="image/jpeg,image/png,image/webp"></label></div></div>
 <p>无需登录。作品和源码将公开，请确认有权发布且不含私密信息。使用同一浏览器可以编辑自己的投稿，清除浏览器数据后将失去编辑权限。</p>
@@ -68,7 +68,7 @@ button:disabled{opacity:.55;cursor:wait}.tile:has(.editMine){padding-bottom:38px
 <dialog id="editor" aria-label="作品管理">
 <div class="row"><h2>作品管理</h2><button id="leave">关闭</button></div>
 <p>此处仅供站主管理原 GitHub 作品。普通投稿请关闭此窗口，点击首页右上角「上传作品」，无需令牌。访客投稿请在首页点击「编辑我的作品」。草稿仅保存在当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
-<div id="uploadArea"><label>选择或拖入 HTML 作品<input type="file" id="upload" accept=".html,.htm"></label><p>仅限可信的 UTF-8 单文件，每个最多 2 MiB。请内嵌 CSS、JS 和图片，或使用完整 HTTPS 地址。工具在隔离环境运行，部分存储、弹窗和跨域请求可能受限。</p><p>选择文件后可修改名称、上传封面和预览。发布会公开源码，移除卡片不会清除历史文件。请勿上传密钥或隐私数据。</p></div>
+<div id="uploadArea"><label>选择或拖入 HTML 作品<input type="file" id="upload" accept=".html,.htm"></label><p>仅限可信的 UTF-8 单文件，每个最多 10 MiB。请内嵌 CSS、JS 和图片，或使用完整 HTTPS 地址。工具在隔离环境运行，部分存储、弹窗和跨域请求可能受限。</p><p>选择文件后可修改名称、上传封面和预览。发布会公开源码，移除卡片不会清除历史文件。请勿上传密钥或隐私数据。</p></div>
 <div id="fields"></div>
 <details id="publishBox"><summary>发布到 GitHub</summary>
 <p>目标仓库 www5201158-lab/rainsworkshop · main · content.json。请仅在本站或自己的本地副本使用。使用仅授权此仓库、Contents 读写的短期细粒度令牌。令牌仅用于直接请求 GitHub API，不写入草稿。</p>
@@ -242,7 +242,7 @@ const encode=c=>JSON.stringify(c,null,2)
 async function addFile(file,x){
  if(!file)return
  try{
- if(!/\.html?$/i.test(file.name)||!file.size||file.size>2097152)throw Error('请选择非空且不超过 2 MiB 的 HTML 文件')
+ if(!/\.html?$/i.test(file.name)||!file.size||file.size>10485760)throw Error('请选择非空且不超过 10 MiB 的 HTML 文件')
  let html=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
  if(!html.trim())throw Error('文件为空')
  if(!x){
@@ -394,16 +394,18 @@ function networkHint(node,error){
  }
 }
 async function request(path,data){
- const timer=new AbortController(),cancel=setTimeout(()=>timer.abort(),data?75000:24000)
+ const timer=new AbortController(),cancel=setTimeout(()=>timer.abort(),data?.html?240000:data?75000:path.startsWith('html/')?120000:24000)
  let res,value
  try{
  let target=new URL(path,endpoint)
  if(testing)target.searchParams.set('selfcheck',testRun)
  const opts={credentials:'omit',signal:timer.signal}
  if(data){
- const json=JSON.stringify(data)
  opts.method='POST'
- opts.body='rw1.'+btoa(unescape(encodeURIComponent(json)))
+ if(path==='works'){
+ const {html,...metadata}=data
+ opts.body='rw2.'+JSON.stringify(metadata)+'\n'+html
+ }else opts.body='rw1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))))
  }
  res=await fetch(target,opts)
  value=await res.json()
@@ -537,7 +539,7 @@ async function submitDialog(x=null){
 $('#sourceFile').onchange=async e=>{
  let f=e.target.files[0];if(!f)return
  try{
- if(!/\.html?$/i.test(f.name)||!f.size||f.size>2097152)throw Error('请选择 2 MiB 以内的 HTML 文件')
+ if(!/\.html?$/i.test(f.name)||!f.size||f.size>10485760)throw Error('请选择 10 MiB 以内的 HTML 文件')
  let html=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer())
  if(!$('#workName').value)$('#workName').value=f.name.replace(/\.html?$/i,'')
  runPreview(html)
