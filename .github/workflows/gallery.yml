@@ -1,0 +1,31 @@
+name: Publish gallery
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: gallery-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: sync
+        run: node sync-gallery.mjs
+      - if: steps.sync.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: public-site
+      - if: steps.sync.outputs.publish == 'true'
+        uses: actions/deploy-pages@v4
