@@ -393,28 +393,67 @@ function networkHint(node,error){
  link.href=endpoint;link.target='_blank';link.rel='noopener';link.style.textDecoration='underline';node.append(link)
  }
 }
+function relayRequest(target,body,signal){
+ return new Promise((resolve,reject)=>{
+ const f=document.createElement('iframe')
+ f.hidden=true
+ const stop=()=>{removeEventListener('message',receive);f.remove();clearTimeout(t);signal.removeEventListener('abort',fail)}
+ const fail=()=>{stop();reject(Error('relay'))}
+ const t=setTimeout(fail,15000)
+ function receive(e){
+ if(e.source!==f.contentWindow||e.origin!==target.origin)return
+ if(e.data.ready){
+ clearTimeout(t)
+ f.contentWindow.postMessage({path:target.pathname+target.search,body},target.origin)
+ }else if(e.data.failed)fail()
+ else{stop();resolve(e.data)}
+ }
+ addEventListener('message',receive)
+ signal.addEventListener('abort',fail,{once:true})
+ f.onerror=fail;f.src=endpoint+'relay';document.body.append(f)
+ })
+}
+function encodePage(html){
+ return new Promise((resolve,reject)=>{
+ const reader=new FileReader()
+ reader.onload=()=>resolve(reader.result.split(',')[1])
+ reader.onerror=()=>reject(Error('文件读取失败，请重新选择'))
+ reader.readAsDataURL(new Blob([html]))
+ })
+}
 async function request(path,data){
- const timer=new AbortController(),cancel=setTimeout(()=>timer.abort(),data?.html?240000:data?75000:path.startsWith('html/')?120000:24000)
- let res,value
- try{
- let target=new URL(path,endpoint)
+ const target=new URL(path,endpoint)
  if(testing)target.searchParams.set('selfcheck',testRun)
- const opts={credentials:'omit',signal:timer.signal}
+ const opts={credentials:'omit'}
  if(data){
+ if(!data.id)data.submission=crypto.randomUUID()
  opts.method='POST'
  if(path==='works'){
  const {html,...metadata}=data
- opts.body='rw2.'+JSON.stringify(metadata)+'\n'+html
+ opts.body='rw3.'+JSON.stringify(metadata)+'\n'+await encodePage(html)
  }else opts.body='rw1.'+btoa(unescape(encodeURIComponent(JSON.stringify(data))))
  }
- res=await fetch(target,opts)
- value=await res.json()
+ const fallback=mirror&&['/works','/comments'].includes(target.pathname)
+ for(let attempt=0;attempt<2;attempt++){
+ const timer=new AbortController(),cancel=setTimeout(()=>timer.abort(),data?.html?240000:data?75000:path.startsWith('html/')?120000:24000)
+ let result,res
+ try{
+ if(attempt&&fallback)result=await relayRequest(target,opts.body,timer.signal)
+ else{
+ res=await fetch(target,{...opts,signal:timer.signal})
+ result={status:res.status,value:await res.json()}
+ }
  }catch(e){
- const error=new Error((res?'服务返回异常 '+res.status:timer.signal.aborted?'连接超时':'无法连接投稿服务')+'，请先刷新列表确认是否已提交。')
+ if(!attempt){
+ if(data)(path==='works'?progress:byId('feedback')).textContent='连接中断，正在自动重试…'
+ continue
+ }
+ const error=new Error((navigator.onLine===false?'网络已断开':res?'服务返回异常 '+res.status:timer.signal.aborted?'连接超时':'当前网络无法访问投稿服务')+(data?'，请先刷新列表确认是否已提交。':'，请检查网络后重试。'))
  error.network=true;throw error
  }finally{clearTimeout(cancel)}
- if(!res.ok)throw Error(value.error||'服务不可用 '+res.status)
- return value
+ if(result.status>=400)throw Error(result.value.error||'服务不可用 '+result.status)
+ return result.value
+ }
 }
 const record=r=>({name:r.title,slug:'post-'+r.id,guest:r.id,rev:r.rev,group:1,cover:endpoint+'photo/'+r.rev})
 function remember(id){try{return localStorage.getItem('rw-post-'+id)}catch{return null}}
