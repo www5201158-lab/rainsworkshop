@@ -67,7 +67,7 @@ button:disabled{opacity:.55;cursor:wait}.tile:has(.editMine){padding-bottom:38px
 <a hidden id="preview" href="#admin">草稿预览 · 返回编辑</a>
 <dialog id="editor" aria-label="作品管理">
 <div class="row"><h2>作品管理</h2><button id="leave">关闭</button></div>
-<p>此处管理原 GitHub 作品。访客投稿请在首页点击「编辑我的作品」。草稿仅保存在当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
+<p>此处仅供站主管理原 GitHub 作品。普通投稿请关闭此窗口，点击首页右上角「上传作品」，无需令牌。访客投稿请在首页点击「编辑我的作品」。草稿仅保存在当前浏览器。发布后的内容和历史版本会公开，请勿填写私人信息。</p>
 <div id="uploadArea"><label>选择或拖入 HTML 作品<input type="file" id="upload" accept=".html,.htm"></label><p>仅限可信的 UTF-8 单文件，每个最多 2 MiB。请内嵌 CSS、JS 和图片，或使用完整 HTTPS 地址。工具在隔离环境运行，部分存储、弹窗和跨域请求可能受限。</p><p>选择文件后可修改名称、上传封面和预览。发布会公开源码，移除卡片不会清除历史文件。请勿上传密钥或隐私数据。</p></div>
 <div id="fields"></div>
 <details id="publishBox"><summary>发布到 GitHub</summary>
@@ -142,7 +142,7 @@ async function openTool(x){
  let html=x.guest?(await request('html/'+x.rev)).html:x.pending
  if(!html){
  if(!/^tools\/[a-f0-9-]{36}\.json$/.test(x.asset))throw Error()
- let r=await fetch('./'+x.asset,{credentials:'omit'})
+ let r=await fetch(repoRoot+x.asset,{credentials:'omit'})
  if(!r.ok)throw Error()
  html=(await r.json()).html
  }
@@ -158,7 +158,7 @@ d.onclose=leaveRoute
 
 const visible=x=>!(x.id>=3)
 function coverNode(x){
- const src=/^covers\/[a-f0-9-]{36}\.jpg$/.test(x.image)?'./'+x.image:safe(x.cover)
+ const src=/^covers\/[a-f0-9-]{36}\.jpg$/.test(x.image)?repoRoot+x.image:safe(x.cover)
  if(x.photo||src){
  const pic=el('img');pic.alt='';pic.referrerPolicy='no-referrer';pic.src=x.photo||src
  pic.onerror=()=>pic.replaceWith(art(x));return pic
@@ -381,10 +381,37 @@ $('#publish').onclick=async()=>{
 const endpoint='https://rains-workshop-gallery.www5201158.chatgpt.site/'
 const byId=id=>document.getElementById(id)
 let community=[],replyTo=null,comments=[],page=0,wp=0
+const localAPI=location.origin===new URL(endpoint).origin
+const mirror=localAPI?'':endpoint
+const testRun=new URLSearchParams(location.search).get('selfcheck')
+const testing=/^[a-f0-9-]{36}$/.test(testRun||'')
+const repoRoot=localAPI?site:'./'
+function networkHint(node,error){
+ node.textContent=error.message
+ if(mirror&&error.network){
+ const link=el('a',' 打开同域备用入口')
+ link.href=endpoint;link.target='_blank';link.rel='noopener';link.style.textDecoration='underline';node.append(link)
+ }
+}
 async function request(path,data){
- const res=await fetch(endpoint+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),credentials:'omit',redirect:'error'}:{credentials:'omit',cache:'no-store'})
- const value=await res.json()
- if(!res.ok)throw Error(value.error||'服务不可用')
+ const timer=new AbortController(),cancel=setTimeout(()=>timer.abort(),data?75000:24000)
+ let res,value
+ try{
+ let target=new URL(path,endpoint)
+ if(testing)target.searchParams.set('selfcheck',testRun)
+ const opts={credentials:'omit',signal:timer.signal}
+ if(data){
+ const json=JSON.stringify(data)
+ opts.method='POST'
+ opts.body='rw1.'+btoa(unescape(encodeURIComponent(json)))
+ }
+ res=await fetch(target,opts)
+ value=await res.json()
+ }catch(e){
+ const error=new Error((res?'服务返回异常 '+res.status:timer.signal.aborted?'连接超时':'无法连接投稿服务')+'，请先刷新列表确认是否已提交。')
+ error.network=true;throw error
+ }finally{clearTimeout(cancel)}
+ if(!res.ok)throw Error(value.error||'服务不可用 '+res.status)
  return value
 }
 const record=r=>({name:r.title,slug:'post-'+r.id,guest:r.id,rev:r.rev,group:1,cover:endpoint+'photo/'+r.rev})
@@ -416,8 +443,8 @@ async function loadTalk(more=false){
  try{
  let rows=await request('comments?p='+next);page=next
  comments=[...new Map([...(more?comments:[]),...rows].map(c=>[c.id,c])).values()]
- showComments();$('#older').hidden=rows.length<50
- }catch{$('#feedback').textContent='留言暂时无法加载，请点击刷新留言'}
+ $('#feedback').textContent='公开留言，请勿填写私人信息';showComments();$('#older').hidden=rows.length<50
+ }catch(e){networkHint($('#feedback'),e)}
 }
 $('#reply button').onclick=()=>{replyTo=null;$('#reply').hidden=true}
 $('#older').onclick=()=>loadTalk(true)
@@ -428,9 +455,9 @@ $('#post').onsubmit=async e=>{
  if(!$('#words').value.trim()||b.disabled)return
  b.disabled=true
  try{
- let row=await request('comments',{title:$('#nick').value.trim()||'访客',body:$('#words').value.trim(),parent:replyTo,key:crypto.randomUUID()})
+ status.textContent='正在发表…';let row=await request('comments',{title:$('#nick').value.trim()||'访客',body:$('#words').value.trim(),parent:replyTo,key:crypto.randomUUID()})
  comments.unshift(row);$('#words').value='';$('#reply button').click();showComments();status.textContent='留言已发表'
- }catch(e){status.textContent=e.message}finally{b.disabled=false}
+ }catch(e){networkHint(status,e)}finally{b.disabled=false}
 }
 function sandboxHTML(html,grab=false){
  const policy="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'unsafe-inline' https:; img-src data: blob: https:; media-src data: blob: https:; font-src data: https:; connect-src https:; frame-src 'none'; base-uri 'none'; form-action 'none'; worker-src blob:"
@@ -529,7 +556,7 @@ sendButton.onclick=async()=>{
  try{localStorage.setItem('rw-post-'+row.id,k)}catch{alert('作品已发布，但此浏览器无法保存编辑凭据')}
  community=[x,...community.filter(i=>i.guest!==row.id)];render(live);send.close()
  $('#posted').replaceChildren(el('strong','已发布 · '+title),shareButton(x));$('#posted').hidden=false;scrollTo(0,0)
- }catch(e){progress.textContent=e.message}finally{sendButton.disabled=false}
+ }catch(e){networkHint(progress,e)}finally{sendButton.disabled=false}
 }
 async function loadWorks(){
  try{
@@ -547,12 +574,12 @@ function legacyCover(x,canvas){
  let f=el('iframe');f.setAttribute('sandbox','allow-scripts');f.referrerPolicy='no-referrer';f.style='position:fixed;left:0;opacity:0.001;z-index:-1;top:0;width:900px;height:600px;border:0;pointer-events:none';f.tabIndex=-1
  const clean=()=>{f.remove();removeEventListener('message',got)}
  function got(e){if(e.source!==f.contentWindow||!jpeg(e.data?.shot))return;apply(e.data.shot);try{sessionStorage.setItem(key,e.data.shot)}catch{}clean()}
- fetch('./'+x.asset).then(r=>r.json()).then(v=>{if(!canvas.isConnected)return;addEventListener('message',got);f.srcdoc=sandboxHTML(v.html,true);document.body.append(f);setTimeout(clean,22000)}).catch(clean)
+ fetch(repoRoot+x.asset).then(r=>r.json()).then(v=>{if(!canvas.isConnected)return;addEventListener('message',got);f.srcdoc=sandboxHTML(v.html,true);document.body.append(f);setTimeout(clean,22000)}).catch(clean)
 }
 
 async function init(){
  if(location.protocol!=='file:'){
- try{let r=await fetch('./content.json',{cache:'no-store'});if(!r.ok)throw Error();live=await r.json()}
+ try{let r=await fetch(repoRoot+'content.json',{cache:'no-store'});if(!r.ok)throw Error();live=await r.json()}
  catch{$('#publish').disabled=true;$('#publish').textContent='配置加载失败，请刷新'}
  }
  render(live);ready=true;$('#new').disabled=false;manage()
